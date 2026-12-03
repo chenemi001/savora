@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 3D source model (149 MB): over GitHub's 100 MB limit and not loaded by the site.
+# The site uses the optimised .desktop.glb / .mobile.glb copies.
+/public/models/savora-restaurant.glb

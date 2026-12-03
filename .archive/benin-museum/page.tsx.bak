@@ -1,0 +1,379 @@
+
+"use client";
+
+import { Suspense, useMemo } from "react";
+import * as THREE from "three";
+import {
+  Canvas,
+  useFrame,
+  useThree,
+} from "@react-three/fiber";
+import {
+  ScrollControls,
+  Scroll,
+  useScroll,
+  useGLTF,
+} from "@react-three/drei";
+
+// ----------------------------------------
+// CAMERA JOURNEY
+// ----------------------------------------
+
+function CameraJourney() {
+  const scroll = useScroll();
+  const { camera } = useThree();
+
+  const cameraPath = useMemo(
+    () =>
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 9, 25),
+        new THREE.Vector3(-5, 5, 19),
+        new THREE.Vector3(5, 3.5, 13),
+        new THREE.Vector3(2, 4, 8),
+        new THREE.Vector3(-4, 6, 12),
+        new THREE.Vector3(0, 13, 23),
+      ]),
+    []
+  );
+
+  const targetPath = useMemo(
+    () =>
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(-2, 0, 0),
+        new THREE.Vector3(2, 0, -2),
+        new THREE.Vector3(0, 0, -3),
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 0, 0),
+      ]),
+    []
+  );
+
+  useFrame((_, delta) => {
+    const progress = scroll.offset;
+
+    const cameraPosition = cameraPath.getPointAt(progress);
+    const cameraTarget = targetPath.getPointAt(progress);
+
+    const smoothness = 1 - Math.exp(-delta * 4);
+
+    camera.position.lerp(cameraPosition, smoothness);
+
+    const currentTarget = new THREE.Vector3();
+    camera.getWorldDirection(currentTarget);
+
+    const desiredDirection = cameraTarget
+      .clone()
+      .sub(camera.position)
+      .normalize();
+
+    currentTarget.lerp(desiredDirection, smoothness);
+
+    camera.lookAt(
+      camera.position.clone().add(currentTarget)
+    );
+  });
+
+  return null;
+}
+
+// ----------------------------------------
+// ANCIENT CITY MODEL
+// ----------------------------------------
+
+function AncientCity() {
+  const { scene } = useGLTF("/models/ancient-city.glb");
+
+  const city = useMemo(() => {
+    const clonedScene = scene.clone(true);
+
+    const box = new THREE.Box3().setFromObject(clonedScene);
+
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+
+    const maxDimension = Math.max(
+      size.x,
+      size.y,
+      size.z
+    );
+
+    const scale = 16 / maxDimension;
+
+    return {
+      object: clonedScene,
+      scale,
+      position: new THREE.Vector3(
+        -center.x * scale,
+        -center.y * scale,
+        -center.z * scale
+      ),
+    };
+  }, [scene]);
+
+  return (
+    <group
+      position={city.position}
+      scale={city.scale}
+    >
+      <primitive object={city.object} />
+    </group>
+  );
+}
+
+useGLTF.preload("/models/ancient-city.glb");
+
+// ----------------------------------------
+// 3D ENVIRONMENT
+// ----------------------------------------
+
+function Experience() {
+  return (
+    <>
+      <ambientLight intensity={1.2} />
+
+      <hemisphereLight
+        color="#fff1d6"
+        groundColor="#493322"
+        intensity={1.5}
+      />
+
+      <directionalLight
+        position={[10, 15, 10]}
+        intensity={2.5}
+        color="#ffe2b0"
+        castShadow
+      />
+
+      <directionalLight
+        position={[-10, 8, -10]}
+        intensity={1}
+        color="#c58d55"
+      />
+
+      <Suspense fallback={null}>
+        <AncientCity />
+      </Suspense>
+
+      <CameraJourney />
+    </>
+  );
+}
+
+// ----------------------------------------
+// STORY SECTIONS
+// ----------------------------------------
+
+function StoryContent() {
+  return (
+    <Scroll html>
+      <div className="w-screen text-white">
+
+        {/* SCENE 01 - INTRODUCTION */}
+
+        <section className="h-screen w-screen flex items-center justify-center px-6 text-center">
+          <div className="max-w-4xl mt-10">
+            <p className="text-[#c9a46c] text-xs md:text-sm tracking-[0.5em] uppercase mb-8">
+              A Journey Through History
+            </p>
+
+            <h1 className="text-6xl md:text-9xl font-serif tracking-tight leading-none">
+              THE LOST
+              <br />
+              <span className="text-[#c9a46c] italic">
+                KINGDOM
+              </span>
+            </h1>
+
+            <p className="text-white/70 text-sm md:text-lg max-w-xl mx-auto mt-8 leading-relaxed">
+              Step into the ancient Benin Kingdom.
+              Discover a civilisation shaped by remarkable
+              architecture, culture and craftsmanship.
+            </p>
+
+            <div className="mt-16 flex flex-col items-center gap-4">
+              <span className="text-[#c9a46c] text-xs tracking-[0.3em]">
+                SCROLL TO BEGIN YOUR JOURNEY
+              </span>
+
+              <div className="w-px h-16 bg-gradient-to-b from-[#c9a46c] to-transparent" />
+            </div>
+          </div>
+        </section>
+
+        {/* SCENE 02 - THE CITY */}
+
+        <section className="h-screen w-screen flex items-center px-8 md:px-24">
+          <div className="max-w-lg">
+            <span className="text-[#c9a46c] text-xs tracking-[0.4em]">
+              01 — THE CITY
+            </span>
+
+            <h2 className="font-serif text-5xl md:text-7xl mt-6 leading-tight">
+              A World
+              <br />
+              Beyond Time.
+            </h2>
+
+            <p className="text-white/70 text-base leading-8 mt-8 max-w-md">
+              Enter a historic city inspired by the
+              ancient Benin Kingdom. Explore its
+              architecture, pathways and the stories
+              of a remarkable civilisation.
+            </p>
+          </div>
+        </section>
+
+        {/* SCENE 03 - VILLAGE LIFE */}
+
+        <section className="h-screen w-screen flex items-center justify-end px-8 md:px-24">
+          <div className="max-w-lg text-right">
+            <span className="text-[#c9a46c] text-xs tracking-[0.4em]">
+              02 — VILLAGE LIFE
+            </span>
+
+            <h2 className="font-serif text-5xl md:text-7xl mt-6 leading-tight">
+              Life Within
+              <br />
+              The Kingdom.
+            </h2>
+
+            <p className="text-white/70 text-base leading-8 mt-8 max-w-md ml-auto">
+              Discover the traditional settlements,
+              earthen pathways and everyday spaces
+              that formed the fabric of community life.
+            </p>
+          </div>
+        </section>
+
+        {/* SCENE 04 - THE PALACE */}
+
+        <section className="h-screen w-screen flex items-center px-8 md:px-24">
+          <div className="max-w-lg">
+            <span className="text-[#c9a46c] text-xs tracking-[0.4em]">
+              03 — ROYAL HERITAGE
+            </span>
+
+            <h2 className="font-serif text-5xl md:text-7xl mt-6 leading-tight">
+              The Heart
+              <br />
+              Of The Kingdom.
+            </h2>
+
+            <p className="text-white/70 text-base leading-8 mt-8 max-w-md">
+              Discover the royal heritage of Benin,
+              its artistic traditions and the historical
+              importance of its palace.
+            </p>
+          </div>
+        </section>
+
+        {/* SCENE 05 - FINAL REVEAL */}
+
+        <section className="h-screen w-screen flex items-center justify-center px-6 text-center">
+          <div className="max-w-3xl">
+            <span className="text-[#c9a46c] text-xs tracking-[0.4em]">
+              THE JOURNEY CONTINUES
+            </span>
+
+            <h2 className="font-serif text-5xl md:text-8xl mt-8 leading-tight">
+              History Lives
+              <br />
+              <span className="italic text-[#c9a46c]">
+                Through Us.
+              </span>
+            </h2>
+
+            <p className="text-white/70 max-w-xl mx-auto mt-8 leading-8">
+              A tribute to the history, creativity and
+              cultural heritage of the ancient Benin Kingdom.
+            </p>
+
+            <div className="mt-12">
+              <span className="text-xs tracking-[0.4em] text-[#c9a46c]">
+                END OF EXPERIENCE
+              </span>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </Scroll>
+  );
+}
+
+// ----------------------------------------
+// MAIN PAGE
+// ----------------------------------------
+
+export default function Home() {
+  return (
+    <main className="fixed inset-0 overflow-hidden bg-[#100e0b] text-white">
+
+      {/* NAVIGATION */}
+
+      <nav className="absolute top-0 left-0 z-20 w-full px-6 md:px-14 py-7 flex items-center justify-between pointer-events-none">
+        <div>
+          <p className="font-serif text-xl tracking-[0.15em]">
+            THE LOST KINGDOM
+          </p>
+          <p className="text-[9px] tracking-[0.35em] text-[#c9a46c] mt-1">
+            ANCIENT BENIN
+          </p>
+        </div>
+
+        <div className="hidden md:block text-[10px] tracking-[0.3em] text-white/60">
+          AN INTERACTIVE HISTORICAL EXPERIENCE
+        </div>
+
+        <div className="text-[#c9a46c] text-xs tracking-widest">
+          EXPLORE
+        </div>
+      </nav>
+
+      {/* 3D CANVAS */}
+
+      <Canvas
+        className="absolute inset-0"
+        camera={{
+          position: [0, 9, 25],
+          fov: 45,
+          near: 0.1,
+          far: 1000,
+        }}
+        dpr={[1, 1.5]}
+        gl={{
+          antialias: true,
+          powerPreference: "high-performance",
+        }}
+      >
+        <color attach="background" args={["#100e0b"]} />
+
+        <fog attach="fog" args={["#100e0b", 25, 65]} />
+
+        <ScrollControls
+          pages={5}
+          damping={0.18}
+        >
+          <Experience />
+          <StoryContent />
+        </ScrollControls>
+      </Canvas>
+
+      {/* SIDE LABEL */}
+
+      <div className="absolute bottom-8 left-6 md:left-14 z-20 pointer-events-none">
+        <p className="text-[9px] tracking-[0.3em] text-white/40">
+          A DIGITAL RECONSTRUCTION
+        </p>
+      </div>
+
+      <div className="absolute bottom-8 right-6 md:right-14 z-20 pointer-events-none">
+        <p className="text-[9px] tracking-[0.3em] text-[#c9a46c]">
+          BENIN KINGDOM · NIGERIA
+        </p>
+      </div>
+
+    </main>
+  );
+}

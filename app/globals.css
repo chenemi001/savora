@@ -1,26 +1,397 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* =========================================================
+   SAVORA — design tokens
+   Warm ivory, champagne gold, beige and deep espresso.
+   ========================================================= */
+
+@theme {
+  --color-ivory: #f4ede1;
+  --color-cream: #e9dfcc;
+  --color-beige: #d6c4a6;
+  --color-champagne: #d2bb8e;
+  --color-gold: #b8955a;
+  --color-cocoa: #2b1d14;
+  --color-espresso: #1c130d;
+  --color-ink: #120c08;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* =========================================================
+   Base
+   ========================================================= */
+
+html {
+  background: var(--color-ink);
+  color: var(--color-ivory);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  background: transparent;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-champagne);
+  color: var(--color-ink);
+}
+
+html.is-loading,
+html.menu-open {
+  overflow: hidden;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 1px solid var(--color-champagne);
+  outline-offset: 4px;
+}
+
+/* =========================================================
+   Scene overlays (above the WebGL canvas, below the content)
+   ========================================================= */
+
+.scene-scrim {
+  position: absolute;
+  inset: 0;
+  transition: opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+  background:
+    linear-gradient(90deg, rgba(18, 12, 8, 0.82) 0%, rgba(18, 12, 8, 0.35) 45%, transparent 75%),
+    linear-gradient(0deg, rgba(18, 12, 8, 0.85) 0%, transparent 45%);
+  opacity: 0.75;
+}
+
+/* Text-heavy chapters get a deeper wash so the copy always reads cleanly. */
+.scene-scrim[data-chapter="1"] {
+  opacity: 1;
+  background:
+    linear-gradient(90deg, rgba(18, 12, 8, 0.9) 0%, rgba(18, 12, 8, 0.62) 42%, rgba(18, 12, 8, 0.12) 75%),
+    linear-gradient(0deg, rgba(18, 12, 8, 0.85) 0%, transparent 45%);
+}
+.scene-scrim[data-chapter="2"] {
+  opacity: 1;
+  background:
+    linear-gradient(90deg, rgba(18, 12, 8, 0.85) 0%, rgba(18, 12, 8, 0.45) 40%, rgba(18, 12, 8, 0.3) 100%),
+    linear-gradient(0deg, rgba(18, 12, 8, 0.7) 0%, transparent 40%);
+}
+.scene-scrim[data-chapter="3"] {
+  opacity: 0.85;
+  background:
+    linear-gradient(270deg, rgba(18, 12, 8, 0.8) 0%, rgba(18, 12, 8, 0.25) 45%, transparent 70%),
+    linear-gradient(0deg, rgba(18, 12, 8, 0.9) 0%, transparent 50%);
+}
+.scene-scrim[data-chapter="4"] {
+  opacity: 1;
+  background: linear-gradient(90deg, rgba(18, 12, 8, 0.78) 0%, rgba(18, 12, 8, 0.4) 50%, rgba(18, 12, 8, 0.55) 100%);
+}
+
+@media (max-width: 1023px) {
+  .scene-scrim,
+  .scene-scrim[data-chapter] {
+    background: linear-gradient(0deg, rgba(18, 12, 8, 0.92) 0%, rgba(18, 12, 8, 0.55) 55%, rgba(18, 12, 8, 0.25) 100%);
+  }
+}
+
+.scene-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 85% 75% at 55% 45%, transparent 50%, rgba(10, 6, 4, 0.75) 100%);
+}
+
+.scene-grain {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: grain 1.2s steps(6) infinite;
+}
+
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* =========================================================
+   Components
+   ========================================================= */
+
+@layer components {
+  /* Page gutters; on large screens the right gutter leaves room for the chapter rail. */
+  .section-pad {
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 768px) {
+    .section-pad {
+      padding-inline: 3rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .section-pad {
+      padding-right: 7rem;
+    }
+  }
+
+  .btn-gold,
+  .btn-ghost {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    overflow: hidden;
+    border-radius: 999px;
+    padding: 0.8rem 1.5rem;
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    isolation: isolate;
+    transition: color 0.5s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.5s, box-shadow 0.5s;
+  }
+
+  .btn-lg {
+    padding: 1.1rem 2.1rem;
+    font-size: 11px;
+  }
+
+  /* An ivory wash rises through the button on hover. */
+  .btn-gold::before,
+  .btn-ghost::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-ivory);
+    transform: translateY(101%);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-gold {
+    background: linear-gradient(120deg, #e3cfa4, var(--color-champagne) 45%, var(--color-gold));
+    color: var(--color-ink);
+    font-weight: 600;
+    box-shadow: 0 10px 40px -12px rgba(210, 187, 142, 0.55);
+  }
+
+  .btn-ghost {
+    border: 1px solid rgba(244, 237, 225, 0.25);
+    color: var(--color-ivory);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .btn-gold:hover::before,
+  .btn-ghost:hover::before {
+    transform: translateY(0);
+  }
+  .btn-ghost:hover {
+    color: var(--color-ink);
+    border-color: var(--color-ivory);
+  }
+  .btn-gold:disabled {
+    cursor: progress;
+    opacity: 0.85;
+  }
+  .btn-gold:disabled::before {
+    transform: translateY(101%);
+  }
+
+  .link-underline {
+    position: relative;
+  }
+  .link-underline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -4px;
+    height: 1px;
+    background: var(--color-champagne);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .link-underline:hover::after,
+  .link-underline.is-active::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  .glass-panel {
+    background: linear-gradient(160deg, rgba(43, 29, 20, 0.55), rgba(18, 12, 8, 0.55));
+    backdrop-filter: blur(18px) saturate(1.1);
+    -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  }
+
+  .glass-panel-strong {
+    background: linear-gradient(160deg, rgba(36, 24, 17, 0.82), rgba(16, 11, 8, 0.86));
+    border: 1px solid rgba(244, 237, 225, 0.08);
+    box-shadow: 0 40px 120px -40px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(244, 237, 225, 0.05);
+    backdrop-filter: blur(24px) saturate(1.1);
+    -webkit-backdrop-filter: blur(24px) saturate(1.1);
+  }
+
+  .experience-card {
+    border: 1px solid rgba(244, 237, 225, 0.07);
+    transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.8s;
+  }
+  .experience-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(210, 187, 142, 0.3);
+  }
+
+  /* Dotted leader between a dish name and its price */
+  .dish-leader {
+    height: 1px;
+    background-image: radial-gradient(circle, rgba(244, 237, 225, 0.28) 1px, transparent 1.2px);
+    background-size: 7px 1px;
+    background-repeat: repeat-x;
+  }
+
+  /* Form */
+  .field-input {
+    width: 100%;
+    appearance: none;
+    border: 0;
+    border-bottom: 1px solid rgba(244, 237, 225, 0.2);
+    border-radius: 0;
+    background: transparent;
+    padding: 0 0 0.85rem;
+    color: var(--color-ivory);
+    font-size: 16px; /* 16px stops iOS from zooming into the field */
+    color-scheme: dark;
+    transition: border-color 0.4s;
+  }
+  .field-input::placeholder {
+    color: rgba(244, 237, 225, 0.3);
+  }
+  .field-input:focus {
+    outline: none;
+    border-bottom-color: var(--color-champagne);
+  }
+  .field-input[aria-invalid="true"] {
+    border-bottom-color: #e7a38a;
+  }
+  select.field-input {
+    cursor: pointer;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--color-champagne) 50%),
+      linear-gradient(135deg, var(--color-champagne) 50%, transparent 50%);
+    background-position: calc(100% - 10px) 45%, calc(100% - 5px) 45%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+  select.field-input option {
+    background: var(--color-espresso);
+  }
+  input[type="date"].field-input::-webkit-calendar-picker-indicator {
+    filter: invert(0.85) sepia(0.4);
+    cursor: pointer;
+  }
+
+  .time-chip {
+    border: 1px solid rgba(244, 237, 225, 0.16);
+    border-radius: 999px;
+    padding: 0.55rem 1rem;
+    font-size: 13px;
+    color: rgba(244, 237, 225, 0.75);
+    font-variant-numeric: tabular-nums;
+    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .time-chip:hover {
+    border-color: rgba(210, 187, 142, 0.6);
+    color: var(--color-ivory);
+  }
+  .time-chip.is-selected {
+    border-color: var(--color-champagne);
+    background: var(--color-champagne);
+    color: var(--color-ink);
+  }
+
+  .stepper-btn {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    border: 1px solid rgba(244, 237, 225, 0.18);
+    color: var(--color-ivory);
+    transition: border-color 0.3s, background 0.3s;
+  }
+  .stepper-btn:hover:not(:disabled) {
+    border-color: var(--color-champagne);
+    background: rgba(210, 187, 142, 0.1);
+  }
+  .stepper-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .footer-heading {
+    font-size: 10px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--color-champagne);
+  }
+
+  .footer-wordmark {
+    background: linear-gradient(180deg, rgba(244, 237, 225, 0.9) 0%, rgba(210, 187, 142, 0.35) 70%, transparent 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scroll-cue {
+    animation: scroll-cue 2.2s cubic-bezier(0.76, 0, 0.24, 1) infinite;
+  }
+}
+
+@keyframes scroll-cue {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
